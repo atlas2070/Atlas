@@ -349,33 +349,48 @@ const RST={nouveau:['Envoyé','plain'],en_cours:['En cours','warn'],corrige:['Co
 const FST={nouveau:['Envoyé','plain'],en_cours:['En cours','warn'],fait:['Fait','ok'],pas_retenu:['Pas retenu','acc']};
 const chipSt=(M,k)=>{const [t,c]=M[k]||M.nouveau;return `<span class="chip ${c}">${t}</span>`};
 const fmtD=d=>d?new Date(d).toLocaleDateString('fr-FR'):'';
-// Bloc admin : statut + réponse visible par l'auteur
-function admBox(kind,r,M){return `<div class="adm"><select data-st="${kind}:${esc(r.id)}" aria-label="Statut">${Object.entries(M).map(([k,[t]])=>`<option value="${k}" ${r.status===k?'selected':''}>${t}</option>`).join('')}</select>
-  <textarea data-rp="${kind}:${esc(r.id)}" rows="2" maxlength="2000" placeholder="Réponse (visible par la personne)">${esc(r.reponse||'')}</textarea>
-  <div class="row"><button class="sm primary" data-sv="${kind}:${esc(r.id)}">Enregistrer</button></div></div>`}
+/* ---------- fil de discussion (table messages, voir supabase/v4.sql) ----------
+   Chaque signalement / avis a un fil : message de départ, réponses de l'équipe, réponses de l'élève. */
+const TH={err:false};
+async function loadThreads(){const {data,error}=await sb.from('messages').select('id,kind,parent_id,equipe,message,created_at').order('created_at',{ascending:true}).limit(3000);
+  TH.err=!!error;const M={};(data||[]).forEach(m=>(M[m.parent_id]=M[m.parent_id]||[]).push(m));return M}
+// messages du fil ; l'ancienne réponse unique (colonne reponse) sert de premier message tant que v4.sql n'a pas recopié
+function thMsgs(r,M){const L=(M&&M[r.id])||[];return r.reponse&&!L.some(m=>m.equipe)?[{equipe:true,message:r.reponse,created_at:r.repondu_at}].concat(L):L}
+const relance=(r,M)=>{const L=thMsgs(r,M);return !!L.length&&!L[L.length-1].equipe};
+function thHTML(r,M,adm){return thMsgs(r,M).map(m=>`<div class="rep${m.equipe?'':' me'}"><b>${m.equipe?(adm?'Équipe Atlas':'Réponse de l\'équipe'):(adm?'Réponse de l\'élève':'Ta réponse')}</b>${m.created_at?' · '+fmtD(m.created_at):''}<br>${esc(m.message)}</div>`).join('')}
+// Bloc admin : statut + nouveau message dans le fil (la personne peut répondre depuis son onglet Avis)
+function admBox(kind,r,M){return `<div class="adm"><select data-st="${kind}:${esc(r.id)}" data-cur="${esc(r.status)}" aria-label="Statut">${Object.entries(M).map(([k,[t]])=>`<option value="${k}" ${r.status===k?'selected':''}>${t}</option>`).join('')}</select>
+  <textarea data-rp="${kind}:${esc(r.id)}" rows="2" maxlength="2000" placeholder="Écrire une réponse (la personne pourra te répondre)"></textarea>
+  <div class="row"><button class="sm primary" data-sv="${kind}:${esc(r.id)}">Envoyer</button></div></div>`}
 function wireAdm(box,reload){box.querySelectorAll('[data-sv]').forEach(b=>b.onclick=async()=>{const [kind,id]=b.dataset.sv.split(':');
-  const st=box.querySelector(`[data-st="${b.dataset.sv}"]`).value,rp=box.querySelector(`[data-rp="${b.dataset.sv}"]`).value.trim()||null;
-  const row={status:st,reponse:rp,repondu_at:rp||st!=='nouveau'?new Date().toISOString():null};if(kind==='r')row.done=st==='corrige'||st==='pas_erreur';
-  b.disabled=true;const {error}=await sb.from(kind==='r'?'reports':'feedback').update(row).eq('id',id);
-  if(error){toast('Enregistrement impossible');b.disabled=false;return}toast('Enregistré : la personne verra la réponse');reload()})}
+  const sel=box.querySelector(`[data-st="${b.dataset.sv}"]`),st=sel.value,txt=box.querySelector(`[data-rp="${b.dataset.sv}"]`).value.trim();
+  if(!txt&&st===sel.dataset.cur){toast('Écris une réponse ou change le statut');return}
+  b.disabled=true;const tbl=kind==='r'?'reports':'feedback';
+  const row={status:st};if(kind==='r')row.done=st==='corrige'||st==='pas_erreur';if(txt||st!==sel.dataset.cur)row.repondu_at=new Date().toISOString();
+  if(txt){if(TH.err)row.reponse=txt; // v4.sql pas encore lancé : ancienne réponse unique
+    else{const {error}=await sb.from('messages').insert({kind,parent_id:id,user_id:AUTH.uid,equipe:true,message:txt.slice(0,2000)});
+      if(error){toast('Envoi impossible');b.disabled=false;return}}}
+  const {error}=await sb.from(tbl).update(row).eq('id',id);
+  if(error){toast('Statut non enregistré');b.disabled=false;return}toast(txt?'Envoyé : la personne verra ta réponse et pourra te répondre':'Statut enregistré');reload()})}
 async function loadReports(){const box=$('#reps');if(!box)return;
-  const {data,error}=await sb.from('reports').select('id,question_id,message,created_at,done,status,reponse').order('created_at',{ascending:false}).limit(300);
+  const [{data,error},M]=await Promise.all([sb.from('reports').select('id,question_id,message,created_at,done,status,reponse,repondu_at').order('created_at',{ascending:false}).limit(300),loadThreads()]);
   if(!$('#reps'))return;
   if(error){box.innerHTML='<small>Signalements injoignables pour le moment.</small>';return}
-  const fin=r=>r.status==='corrige'||r.status==='pas_erreur',L=(data||[]).sort((a,b)=>fin(a)-fin(b)),open=L.filter(r=>!fin(r)).length;
-  const one=r=>{const q=BYID[r.question_id];return `<div class="rp si${fin(r)?' done':''}"><span class="top"><span><b>${esc(q?qRef(q):r.question_id)}</b>${q?' · '+esc(q.mat):''}</span>${chipSt(RST,r.status)}</span>
-    <span>${esc(r.message)}</span><small>${fmtD(r.created_at)}</small>
+  // une réponse de l'élève remet le signalement dans « à traiter », même s'il était clos
+  const fin=r=>(r.status==='corrige'||r.status==='pas_erreur')&&!relance(r,M),L=(data||[]).sort((a,b)=>fin(a)-fin(b)||relance(b,M)-relance(a,M)),open=L.filter(r=>!fin(r)).length;
+  const one=r=>{const q=BYID[r.question_id];return `<div class="rp si${fin(r)?' done':''}"><span class="top"><span><b>${esc(q?qRef(q):r.question_id)}</b>${q?' · '+esc(q.mat):''}</span><span>${relance(r,M)?'<span class="chip bad">Nouvelle réponse</span> ':''}${chipSt(RST,r.status)}</span></span>
+    <span>${esc(r.message)}</span><small>${fmtD(r.created_at)}</small>${thHTML(r,M,true)}
     ${q?`<div class="row"><button class="sm" data-see="${esc(r.question_id)}">Voir et corriger la question</button></div>`:''}${admBox('r',r,RST)}</div>`};
   box.innerHTML=L.length?splitDone(L,fin,one,'r-done','Aucun signalement à traiter.'):'<small>Aucun signalement pour l\'instant.</small>';
   box.classList.add('suivi');wireOpen(box);secBadge('repN',open,open?open+' à traiter':(L.length?'tout est traité':''));
   box.querySelectorAll('[data-see]').forEach(b=>b.onclick=()=>showQuestion(b.dataset.see));wireAdm(box,loadReports)}
 async function loadFeedbackAdmin(){const box=$('#avs');if(!box)return;
-  const {data,error}=await sb.from('feedback').select('id,kind,note,message,created_at,status,reponse').order('created_at',{ascending:false}).limit(300);
+  const [{data,error},M]=await Promise.all([sb.from('feedback').select('id,kind,note,message,created_at,status,reponse,repondu_at').order('created_at',{ascending:false}).limit(300),loadThreads()]);
   if(!$('#avs'))return;
   if(error){box.innerHTML='<small>Avis injoignables pour le moment (le fichier supabase/v2.sql a-t-il été lancé ?).</small>';return}
-  const fin=r=>r.status==='fait'||r.status==='pas_retenu',L=(data||[]).sort((a,b)=>fin(a)-fin(b)),open=L.filter(r=>r.status==='nouveau').length;
-  const one=r=>`<div class="si${fin(r)?' done':''}"><span class="top"><span><b>${KIND[r.kind]||'Avis'}</b>${r.note?' · '+'★'.repeat(r.note):''}</span>${chipSt(FST,r.status)}</span>
-    <span>${esc(r.message)}</span><small>${fmtD(r.created_at)}</small>${admBox('f',r,FST)}</div>`;
+  const fin=r=>(r.status==='fait'||r.status==='pas_retenu')&&!relance(r,M),L=(data||[]).sort((a,b)=>fin(a)-fin(b)||relance(b,M)-relance(a,M)),open=L.filter(r=>r.status==='nouveau'||relance(r,M)).length;
+  const one=r=>`<div class="si${fin(r)?' done':''}"><span class="top"><span><b>${KIND[r.kind]||'Avis'}</b>${r.note?' · '+'★'.repeat(r.note):''}</span><span>${relance(r,M)?'<span class="chip bad">Nouvelle réponse</span> ':''}${chipSt(FST,r.status)}</span></span>
+    <span>${esc(r.message)}</span><small>${fmtD(r.created_at)}</small>${thHTML(r,M,true)}${admBox('f',r,FST)}</div>`;
   box.innerHTML=L.length?splitDone(L,fin,one,'f-done','Aucun avis à traiter.'):'<small>Aucun avis pour l\'instant.</small>';
   wireOpen(box);secBadge('avN',open,open?open+' nouveau'+(open>1?'x':''):(L.length?'rien de nouveau':''));
   wireAdm(box,loadFeedbackAdmin)}
@@ -488,9 +503,10 @@ const AV={kind:'avis',note:0,msg:'',mine:null};
 const seenKey=()=>'atlas-vu-'+AUTH.uid;
 async function loadSuivi(dotOnly){
   if(!AUTH.ok||!await ensureSb())return;
-  try{const [r,f]=await Promise.all([
+  try{const [r,f,M]=await Promise.all([
       sb.from('reports').select('id,question_id,message,created_at,status,reponse,repondu_at').eq('user_id',AUTH.uid).order('created_at',{ascending:false}).limit(100),
-      sb.from('feedback').select('id,kind,note,message,created_at,status,reponse,repondu_at').eq('user_id',AUTH.uid).order('created_at',{ascending:false}).limit(100)]);
+      sb.from('feedback').select('id,kind,note,message,created_at,status,reponse,repondu_at').eq('user_id',AUTH.uid).order('created_at',{ascending:false}).limit(100),
+      loadThreads()]);AV.th=M;
     AV.mine=[...(r.data||[]).map(x=>Object.assign(x,{t:'r'})),...(f.data||[]).map(x=>Object.assign(x,{t:'f'}))].sort((a,b)=>a.created_at<b.created_at?1:-1);
     AV.err=!!(r.error&&f.error)}catch(e){AV.err=true}
   const seen=lsGet(seenKey())||0,news=(AV.mine||[]).some(x=>x.repondu_at&&Date.parse(x.repondu_at)>seen);
@@ -501,10 +517,21 @@ function drawSuivi(){const box=$('#suivi');if(!box)return;const L=AV.mine;
   if(!L.length){box.innerHTML='<small>Rien pour l\'instant. Pour signaler une erreur, utilise le bouton « Signaler » sous une question.</small>';return}
   box.innerHTML=L.map(x=>{const q=x.t==='r'?BYID[x.question_id]:null;
     return `<div class="si"><span class="top"><span><b>${x.t==='r'?'Signalement':KIND[x.kind]||'Avis'}</b>${q?' · '+esc(qRef(q)):''}${x.note?' · '+'★'.repeat(x.note):''}</span>${chipSt(x.t==='r'?RST:FST,x.status)}</span>
-    <span>${esc(x.message)}</span><small>Envoyé le ${fmtD(x.created_at)}</small>
-    ${x.reponse?`<div class="rep"><b>Réponse de l'équipe</b>${x.repondu_at?' · '+fmtD(x.repondu_at):''}<br>${esc(x.reponse)}</div>`:''}
-    ${q?`<div class="row"><button class="sm ghost" data-see="${esc(x.question_id)}">Voir la question</button></div>`:''}</div>`}).join('');
-  box.querySelectorAll('[data-see]').forEach(b=>b.onclick=()=>showQuestion(b.dataset.see))}
+    <span>${esc(x.message)}</span><small>Envoyé le ${fmtD(x.created_at)}</small>${thHTML(x,AV.th,false)}
+    ${(q||canRep(x))?`<div class="row">${canRep(x)?`<button class="sm ghost" data-rep="${x.t}:${esc(x.id)}">Répondre</button>`:''}${q?`<button class="sm ghost" data-see="${esc(x.question_id)}">Voir la question</button>`:''}</div>`:''}</div>`}).join('');
+  box.querySelectorAll('[data-see]').forEach(b=>b.onclick=()=>showQuestion(b.dataset.see));
+  box.querySelectorAll('[data-rep]').forEach(b=>b.onclick=()=>{const row=b.closest('.row'),[kind,id]=b.dataset.rep.split(':');
+    const f=document.createElement('div');f.className='adm';
+    f.innerHTML=`<textarea rows="3" maxlength="2000" aria-label="Ta réponse" placeholder="Ta réponse à l'équipe"></textarea><div class="row"><button class="sm primary">Envoyer</button><button class="sm ghost">Annuler</button></div>`;
+    row.before(f);b.hidden=true;const ta=f.querySelector('textarea'),[go,no]=f.querySelectorAll('button');ta.focus();
+    no.onclick=()=>{f.remove();b.hidden=false};
+    go.onclick=async()=>{const msg=ta.value.trim();if(msg.length<2){toast('Écris quelques mots');return}
+      if(!await ensureSb()){toast('Hors ligne : réessaie quand tu as du réseau');return}
+      go.disabled=true;const {error}=await sb.from('messages').insert({kind,parent_id:id,user_id:AUTH.uid,equipe:false,message:msg.slice(0,2000)});
+      if(error){go.disabled=false;toast('Envoi impossible pour le moment');return}
+      toast('Réponse envoyée à l\'équipe');loadSuivi()}})}
+// on peut répondre dès que l'équipe a répondu (fil disponible seulement si supabase/v4.sql a été lancé)
+const canRep=x=>!TH.err&&thMsgs(x,AV.th).some(m=>m.equipe);
 function vAvis(el){
   lsSet(seenKey(),Date.now());document.querySelector('#tabs a[href="#avis"]')?.classList.remove('dot');
   el.innerHTML=`<div class="head"><div><h2>Avis</h2><p class="muted" style="margin:0">Ton avis aide l'équipe à améliorer Atlas.</p></div></div>

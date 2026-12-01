@@ -220,3 +220,10 @@ Sources consultées (novembre 2026) :
 2. Onglet **Avis** (tout le monde) : donner un avis, une idée ou signaler un problème ; suivre ses signalements et avis (statut + réponse de l'équipe). Une pastille rouge apparaît sur l'onglet quand une réponse arrive.
 3. Onglet **Membres** (admins) : « Stats du projet » (totaux anonymes calculés par la fonction `project_stats`, jamais de ligne par élève), statut + réponse pour chaque signalement et chaque avis.
 4. Le temps passé est compté depuis le 8 novembre 2026 (`state.time`), seulement quand une question est à l'écran et qu'il y a eu une action dans les 2 dernières minutes. Un élève peut sortir des statistiques dans Réglages (`state.noStats`).
+
+## Version 4 : discussion sur les signalements et les avis
+1. Une seule fois : Supabase → SQL Editor → New query → coller `supabase/v4.sql` → Run. Le script crée la table `messages` et y recopie les réponses déjà envoyées.
+2. Après une réponse de l'équipe, l'élève voit un bouton **Répondre** sous son signalement ou son avis (onglet Avis). Il peut répondre autant de fois qu'il veut ; l'équipe aussi.
+3. Côté admins (onglet Membres) : le fil complet s'affiche sous chaque envoi. Quand l'élève a répondu, l'envoi repasse dans « à traiter » avec l'étiquette rouge « Nouvelle réponse », même s'il était clos.
+4. Un message ne peut être ni modifié ni supprimé depuis le site. Les messages de l'équipe sont signés « Équipe Atlas », sans nom ni adresse.
+5. Tant que `v4.sql` n'est pas lancé, le site garde l'ancien fonctionnement (une seule réponse, pas de bouton Répondre).
