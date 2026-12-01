@@ -243,9 +243,17 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 
 /* ---------- onglets ---------- */
 const IC_MEMB='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.5A6.5 6.5 0 0 1 21.5 20"/></svg>';
-function buildTabs(){const nav=$('#tabs');let a=nav.querySelector('a[href="#membres"]');
-  if(isAdmin()&&!a)nav.insertAdjacentHTML('beforeend',`<a href="#membres">${IC_MEMB}Membres</a>`);
-  if(!isAdmin()&&a)a.remove()}
+const IC_SIG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4h11l-2 4 2 4H5"/></svg>';
+function buildTabs(){const nav=$('#tabs');
+  [['signalements',IC_SIG,'Signalements'],['membres',IC_MEMB,'Membres']].forEach(([h,ic,t])=>{const a=nav.querySelector(`a[href="#${h}"]`);
+    if(isAdmin()&&!a)nav.insertAdjacentHTML('beforeend',`<a href="#${h}">${ic}${h==='signalements'?'<span class="tab-desk">Signalements</span><span class="tab-mob">Signalés</span>':t}</a>`);
+    if(!isAdmin()&&a)a.remove()});
+  if(isAdmin())sigDot()}
+// pastille rouge sur l'onglet Signalements : signalement à traiter ou nouvelle réponse d'un élève
+async function sigDot(){if(!await ensureSb())return;try{
+  const [{data},M]=await Promise.all([sb.from('reports').select('id,status,reponse,repondu_at').limit(300),loadThreads()]);
+  const n=(data||[]).filter(r=>!(r.status==='corrige'||r.status==='pas_erreur')||relance(r,M)).length;
+  const a=document.querySelector('#tabs a[href="#signalements"]');if(a)a.classList.toggle('dot',!!n&&view!=='signalements')}catch(e){}}
 
 /* ---------- Réglages : compte ---------- */
 function compteHTML(){
@@ -344,7 +352,7 @@ function editCorr(id){const q=BYID[id];if(!q)return;
   setTimeout(()=>bg.querySelector('[data-l]')?.focus(),0)}
 function showQuestion(id){const q=BYID[id];if(!q){toast('Question introuvable');return}
   // aperçu en lecture : correction affichée, rien n'est compté dans les statistiques
-  run={ids:[id],i:0,from:'membres',label:'Signalement',mode:'fin',sel:{},res:{},done:true,summary:false,confirm:false,chrono:false,limit:60,el:0};go('quiz')}
+  run={ids:[id],i:0,from:['signalements','avis','membres'].includes(view)?view:'accueil',label:'Signalement',mode:'fin',sel:{},res:{},done:true,summary:false,confirm:false,chrono:false,limit:60,el:0};go('quiz')}
 const RST={nouveau:['Envoyé','plain'],en_cours:['En cours','warn'],corrige:['Corrigé','ok'],pas_erreur:['Pas d\'erreur','acc']};
 const FST={nouveau:['Envoyé','plain'],en_cours:['En cours','warn'],fait:['Fait','ok'],pas_retenu:['Pas retenu','acc']};
 const chipSt=(M,k)=>{const [t,c]=M[k]||M.nouveau;return `<span class="chip ${c}">${t}</span>`};
@@ -372,6 +380,10 @@ function wireAdm(box,reload){box.querySelectorAll('[data-sv]').forEach(b=>b.oncl
       if(error){toast('Envoi impossible');b.disabled=false;return}}}
   const {error}=await sb.from(tbl).update(row).eq('id',id);
   if(error){toast('Statut non enregistré');b.disabled=false;return}toast(txt?'Envoyé : la personne verra ta réponse et pourra te répondre':'Statut enregistré');reload()})}
+function vSignalements(el){document.querySelector('#tabs a[href="#signalements"]')?.classList.remove('dot');
+  el.innerHTML=`<div class="head"><div><h2>Signalements</h2><p class="muted" style="margin:0">Choisis un statut et réponds : la personne voit ta réponse dans son onglet Avis et peut te répondre. Pour changer la correction, ouvre la question puis « Modifier la correction ».</p></div></div>
+  <div class="stack" style="max-width:860px"><div class="panel"><div class="reports suivi" id="reps"><small>Chargement…</small></div></div></div>`;
+  loadReports()}
 async function loadReports(){const box=$('#reps');if(!box)return;
   const [{data,error},M]=await Promise.all([sb.from('reports').select('id,question_id,message,created_at,done,status,reponse,repondu_at').order('created_at',{ascending:false}).limit(300),loadThreads()]);
   if(!$('#reps'))return;
@@ -445,8 +457,6 @@ function vMembres(el){
   <div class="stack" style="max-width:860px">
    ${MV.err?`<div class="notice bad"><b>${esc(MV.err)}</b></div>`:''}
    ${sec('avis','Avis et idées',`<div class="suivi" id="avs"><small>Chargement…</small></div>`,'avN')}
-   ${sec('reps','Signalements',`<p class="muted" style="margin:0">Choisis un statut et réponds : la personne voit ta réponse dans son onglet Avis. Pour changer la correction, ouvre la question puis « Modifier la correction ».</p>
-    <div class="reports" id="reps"><small>Chargement…</small></div>`,'repN')}
    ${sec('liste','Liste des membres',`<div class="row"><input type="search" id="mQ" placeholder="Chercher une adresse ou une note" aria-label="Chercher un membre" value="${esc(MV.q)}" style="flex:1 1 280px"></div>
     ${MV.list.length?`<div class="mlist">${MV.list.map(m=>{const me=m.email===AUTH.email;return `<div class="mrow" data-s="${esc(m.email+' '+(m.note||'').toLowerCase())}">
       <span class="me">${esc(m.email)}${m.role==='admin'?' <span class="chip plain" style="background:var(--navy-soft);color:var(--navy)">admin</span>':''}${me?' <span class="chip plain">toi</span>':''}<small>ajouté le ${m.added_at?new Date(m.added_at).toLocaleDateString('fr-FR'):'?'}</small></span>
@@ -465,7 +475,7 @@ function vMembres(el){
    ${sec('stats','Stats du projet',`<div id="pst"><small>Chargement…</small></div>`)}
   </div>`;
   wireOpen(el);secBadge('mlN',0,MV.list.length+' adresse'+(MV.list.length>1?'s':''));
-  loadReports();loadFeedbackAdmin();loadProjectStats();
+  loadFeedbackAdmin();loadProjectStats();
   const qi=$('#mQ'),filt=()=>{const q=normEmail(qi.value);MV.q=qi.value;let n=0;el.querySelectorAll('.mrow').forEach(r=>{const h=!!q&&!r.dataset.s.includes(q);r.hidden=h;if(!h)n++});const z=$('#mNone');if(z)z.hidden=!!n||!MV.list.length};
   qi.oninput=filt;filt();
   if($('#mCheck'))$('#mCheck').onclick=()=>{MV.raw=$('#mAdd').value;MV.note=$('#mNote').value.trim();

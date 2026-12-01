@@ -31,7 +31,7 @@ Site d'annales du S1 (première année santé, Tours) pour l'association (le nom
 ## Design (validé par les utilisateurs, ne pas changer sans demande)
 - Police Source Sans 3. Couleurs pastel : fond lavande `#f8f5fc`, bleu marine `#1d2c5e` (couleur principale), rose `#e2537e`, menthe `#2fa57e`. Chaque matière a sa couleur (`MCOL`).
 - Violet = la réponse de l'élève, vert = la clé (bonne réponse).
-- Accueil en mosaïque (blocs). Onglets : Accueil · Cours · Annales · Révisions · Statistiques · Avis (+ Membres pour les admins).
+- Accueil en mosaïque (blocs). Onglets : Accueil · Cours · Annales · Révisions · Statistiques · Avis (+ Signalements et Membres pour les admins).
 - Textes : tutoiement, phrases courtes, pas de jargon technique.
 - Mobile d'abord : tester à 390 px de large, sans défilement horizontal.
 

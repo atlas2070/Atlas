@@ -516,7 +516,7 @@ textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
 .adm{display:flex;flex-direction:column;gap:6px}.adm select{max-width:220px}
 .pstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:10px}.pstats div{background:var(--sunken);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}.pstats b{font-family:var(--mono);font-size:1.25rem;color:var(--head)}.pstats span{font-size:.8rem;color:var(--muted)}
 .bars{display:flex;flex-direction:column;gap:6px;margin-top:8px}.bars .br{display:grid;grid-template-columns:minmax(80px,30%) 1fr auto;gap:8px;align-items:center;font-size:.84rem}.bars .bt{height:8px;border-radius:99px;background:var(--sunken);overflow:hidden}.bars .bt i{display:block;height:100%;background:var(--accent);border-radius:99px}
-nav#tabs a.dot{position:relative}nav#tabs a.dot::after{content:"";position:absolute;top:7px;right:calc(50% - 16px);width:8px;height:8px;border-radius:50%;background:var(--bad)}
+nav#tabs a.dot{position:relative;width:auto;height:auto;border-radius:0}nav#tabs a.dot::after{content:"";position:absolute;top:7px;right:calc(50% - 16px);width:8px;height:8px;border-radius:50%;background:var(--bad)}
 .mlist{display:flex;flex-direction:column;border-top:1px solid var(--line);margin-top:10px}
 .msec{padding:0}.msec>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:16px 20px;cursor:pointer;user-select:none;border-radius:var(--r)}
 .msec>summary::-webkit-details-marker{display:none}.msec>summary h3{margin:0;flex:1}
@@ -757,19 +757,19 @@ parsel.innerHTML=PARCOURS.map(p=>`<option value="${p.id}" ${p.ok?'':'disabled'}>
 function setParcours(p){state.parcours=p;fA.open='';fA.list='';persist();if(view==='quiz'){run=null;view='annales';location.hash='annales'}render()}
 parsel.onchange=e=>setParcours(e.target.value);
 /* ---------- routage ---------- */
-const VIEWS=['accueil','cours','annales','erreurs','stats','avis','reglages','quiz','membres'];
+const VIEWS=['accueil','cours','annales','erreurs','stats','avis','reglages','quiz','membres','signalements'];
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1).replace('entrainement','cours');view=VIEWS.includes(h)?h:'accueil';if(view==='quiz'&&!run)view='annales';render()});
 function go(v){if(location.hash==='#'+v)render();else location.hash=v}
 function render(){
   if(typeof AUTH==='undefined'||!AUTH.ok)return;
-  if(view==='membres'&&!isAdmin())view='accueil';
+  if((view==='membres'||view==='signalements')&&!isAdmin())view='accueil';
   parsel.value=state.parcours;
   const cur=(view==='quiz'?(run?.from||'annales'):view).replace('entrainement','cours');
   document.querySelectorAll('#tabs a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+cur?'page':'false'));
   $('#gear').setAttribute('aria-current',cur==='reglages'?'page':'false');
   if(view==='stats'&&!state.seen.prog1){state.seen.prog1=Date.now();persist()}
   document.querySelector('#tabs a[href="#stats"]')?.classList.toggle('dot',!state.seen.prog1);
-  const f={accueil:vAccueil,annales:vAnnales,cours:vCours,erreurs:vErreurs,stats:vStats,avis:vAvis,reglages:vReglages,quiz:vQuiz,membres:vMembres}[view];
+  const f={accueil:vAccueil,annales:vAnnales,cours:vCours,erreurs:vErreurs,stats:vStats,avis:vAvis,reglages:vReglages,quiz:vQuiz,membres:vMembres,signalements:vSignalements}[view];
   $('#view').innerHTML='';f($('#view'));window.scrollTo(0,0)}
 /* ---------- vues ---------- */
 function done(){return Object.keys(state.ans).filter(k=>BYID[k]&&inP(BYID[k]))}
