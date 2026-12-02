@@ -393,7 +393,18 @@ async function loadReports(){const box=$('#reps');if(!box)return;
   const one=r=>{const q=BYID[r.question_id];return `<div class="rp si${fin(r)?' done':''}"><span class="top"><span><b>${esc(q?qRef(q):r.question_id)}</b>${q?' · '+esc(q.mat):''}</span><span>${relance(r,M)?'<span class="chip bad">Nouvelle réponse</span> ':''}${chipSt(RST,r.status)}</span></span>
     <span>${esc(r.message)}</span><small>${fmtD(r.created_at)}</small>${thHTML(r,M,true)}
     ${q?`<div class="row"><button class="sm" data-see="${esc(r.question_id)}">Voir et corriger la question</button></div>`:''}${admBox('r',r,RST)}</div>`};
-  box.innerHTML=L.length?splitDone(L,fin,one,'r-done','Aucun signalement à traiter.'):'<small>Aucun signalement pour l\'instant.</small>';
+  // signalements « c'est un QCS » sur des QCM / QRM : à clore d'un coup
+  const typeR=L.filter(r=>{const q=BYID[r.question_id];return q&&!fin(r)&&!isU(q)&&QCS_RE.test(r.message)});
+  box.innerHTML=(typeR.length?`<div class="notice" style="margin:0 0 12px"><b>${typeR.length} signalement${typeR.length>1?'s':''} « c'est un QCS »</b> sur des QCM / QRM. Un QCM peut n'avoir qu'une seule réponse exacte : ce n'est pas une erreur.<div class="row" style="margin-top:8px"><button class="sm primary" id="clQcs">Les clore avec une réponse type</button></div></div>`:'')
+    +(L.length?splitDone(L,fin,one,'r-done','Aucun signalement à traiter.'):'<small>Aucun signalement pour l\'instant.</small>');
+  if($('#clQcs'))$('#clQcs').onclick=async ev=>{const b=ev.target;if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Confirmer : clore les '+typeR.length;return}
+    b.disabled=true;let ko=0;
+    for(const r of typeR){const q=BYID[r.question_id],T=q.type,T1=T==='QRM'?'QRU':'QCS';
+      const txt=`Merci pour ton signalement ! C'est bien un ${T} : dans un ${T}, il y a une ou plusieurs réponses exactes, et parfois une seule. Le sujet ne dit pas combien. Ce n'est donc pas un ${T1}, et la correction ne change pas. Si tu pensais à autre chose, réponds ici.`;
+      if(!TH.err){const {error}=await sb.from('messages').insert({kind:'r',parent_id:r.id,user_id:AUTH.uid,equipe:true,message:txt});if(error){ko++;continue}}
+      const row={status:'pas_erreur',done:true,repondu_at:new Date().toISOString()};if(TH.err)row.reponse=txt;
+      const {error}=await sb.from('reports').update(row).eq('id',r.id);if(error)ko++}
+    toast(ko?ko+' signalement(s) non clos, réessaie':'Signalements clos et réponse envoyée');loadReports()};
   box.classList.add('suivi');wireOpen(box);secBadge('repN',open,open?open+' à traiter':(L.length?'tout est traité':''));
   box.querySelectorAll('[data-see]').forEach(b=>b.onclick=()=>showQuestion(b.dataset.see));wireAdm(box,loadReports)}
 async function loadFeedbackAdmin(){const box=$('#avs');if(!box)return;

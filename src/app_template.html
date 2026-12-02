@@ -700,6 +700,7 @@ const rt=s=>esc(s).replace(/&lt;(\/?)(sub|sup|i|u)&gt;/g,'<$1$2>');
 const fr=n=>String(n).replace('.',',');
 const sCls=s=>s===1?'s1':s>0?'sp':'s0';
 const isU=q=>q.type==='QRU'||q.type==='QCS';
+const QCS_RE=/\bQ[CR][SU]\b|une seule (bonne )?r[ée]p|qu'une (seule )?(bonne )?r[ée]p|une r[ée]ponse unique|choix unique/i;
 const fmtTemps=sec=>{const m=Math.round(sec/60),h=Math.floor(m/60);return h?h+' h'+(m%60?' '+String(m%60).padStart(2,'0'):''):m+' min'};
 function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(e._t);e._t=setTimeout(()=>e.hidden=true,2400)}
 function discord(q,sel){const s=new Set(sel),a=new Set(q.ans.split(''));let err=0;for(const it of q.items){if(s.has(it.l)!==a.has(it.l))err++}return err}
@@ -1048,7 +1049,7 @@ function drawMain(){const m=$('#main');if(!m)return;
   }else{
     items=q.items.map(it=>`<button class="item" data-l="${it.l}" aria-pressed="${sel.includes(it.l)}" ${q.annul?'disabled':''}><span class="L">${it.l}</span><span class="txt">${itemHTML(q,it)}</span></button>`).join('');
   }
-  const info=`${q.type} · ${q.items.length} propositions · ${isU(q)?'une seule réponse exacte':'une ou plusieurs réponses exactes'}${shown&&!q.annul?' · '+nTrue+' réponse'+(nTrue>1?'s':'')+' exacte'+(nTrue>1?'s':''):''}`;
+  const info=`${q.type} · ${q.items.length} propositions · ${isU(q)?'une seule réponse exacte':'une ou plusieurs réponses exactes (parfois une seule)'}${shown&&!q.annul?' · '+nTrue+' réponse'+(nTrue>1?'s':'')+' exacte'+(nTrue>1?'s':''):''}`;
   let actions;
   if(run.mode==='fin'&&!run.done) actions=last?`<button class="primary" id="fin">Terminer et corriger</button>`:`<button class="primary" id="next">Suivante</button>`;
   else if(shown||q.annul) actions=`<button class="primary" id="next">${last?'Voir le bilan':'Question suivante'}</button>`;
@@ -1076,7 +1077,12 @@ function drawMain(){const m=$('#main');if(!m)return;
 }
 function openReport(q){const box=$('#rep');if(box.innerHTML){box.innerHTML='';return}box.innerHTML=`<form id="repF"><div class="field"><label for="repI">Où est l'erreur ?</label><select id="repI"><option>Énoncé</option>${q.items.map(i=>`<option>Proposition ${i.l}</option>`).join('')}<option>Correction en général</option></select></div><div class="field"><label for="repM">Explique en une phrase</label><textarea id="repM" rows="2" required></textarea></div><div class="row"><button class="primary sm" type="submit">Envoyer</button><button class="ghost sm" type="button" id="repX">Annuler</button></div></form>`;
   $('#repX').onclick=()=>{box.innerHTML=''};
+  let typeOk=false;
   $('#repF').onsubmit=async e=>{e.preventDefault();const msg=$('#repM').value.trim();if(!msg)return;const item=$('#repI').value;
+    // un QCM / QRM peut n'avoir qu'une seule réponse exacte : ce n'est pas une erreur de type
+    if(!isU(q)&&!typeOk&&QCS_RE.test(msg)){typeOk=true;const n=$('#repN')||Object.assign(document.createElement('div'),{id:'repN',className:'notice'});
+      n.innerHTML=`<b>C'est bien un ${q.type}.</b> Dans un ${q.type}, il y a une ou plusieurs réponses exactes : parfois une seule. Le sujet ne dit pas combien. Ce n'est donc pas un ${q.type==='QRM'?'QRU':'QCS'}. Si tu signales autre chose, appuie à nouveau sur Envoyer.`;
+      $('#repF').prepend(n);return}
     const ref=sess(q)+' · '+q.mod+' · Q'+q.q;
     try{await sendReport(q.id,item+' : '+msg.slice(0,1000));box.innerHTML='<p class="muted" style="font-size:.88rem;margin:0">Merci, signalement envoyé. Tu peux suivre où il en est dans l\'onglet Avis.</p>';toast('Signalement envoyé')}
     catch(err){const txt=`Erreur signalée : ${ref} (${q.mat}) · ${item} · ${msg}`;box.innerHTML=`<div class="notice neutral"><b>Envoi impossible pour le moment</b> (hors ligne ?). Réessaie plus tard, ou copie ce message et envoie-le à l'équipe Atlas${CONFIG.CONTACT_EMAIL?' ('+esc(CONFIG.CONTACT_EMAIL)+')':''} :<textarea readonly rows="3" style="margin-top:8px" id="repT">${esc(txt)}</textarea><div class="row" style="margin-top:8px"><button class="sm" id="repC">Copier</button></div></div>`;
