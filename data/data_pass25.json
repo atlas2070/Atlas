@@ -2395,9 +2395,9 @@
    }
   ],
   "ans": "A",
-  "status": "Cours",
+  "status": "À vérifier",
   "src": "Cours : 1-Hemodynamique 2020 (fluide réel, loi de Poiseuille, régimes hémodynamiques)",
-  "note": "",
+  "note": "QRM : le sujet attend plusieurs réponses exactes, mais le cours n'en confirme qu'une (A). À relire, en particulier C et E.",
   "mat": "Biophysique (BAME)",
   "ch": "Hémodynamique",
   "exSrc": "cours",

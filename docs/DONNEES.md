@@ -151,3 +151,10 @@ Lots 1 à 40 : les 785 questions affichées en scan avant la relecture. Lots mar
   - Incertaines : Q20 (E, cellules tumorales, hors cours), Q25 (E), Q39 (le sujet écrit « éthylène C2H2 »).
 - **L.AS bio, 11 décembre 2021** (`lass.json`, entrée `y: 2021`, 55 Q) : 50 questions identiques au sujet PASS 2021 (ids `2021-M1-n` / `2021-M4-n`). 5 nouvelles : `LAS21-40`, `LAS21-41`, `LAS21-53` à `LAS21-55` (`par: ['lasbio']`). Le message « pas de sujet officiel L.AS » ne s'affiche plus pour 2021.
   - Incertaines : LAS21-41 (QCS, C ou D), LAS21-53 et LAS21-54 (philosophie des sciences, cours non retrouvé).
+
+## Cohérence type / nombre de réponses (02/12/2026)
+Contrôle : un QCM/QRM doit avoir au moins 2 réponses exactes, un QCS/QRU une seule. Types vérifiés contre les scans (OCR des en-têtes) et le sujet officiel L.AS bio session 2 2022 : tous conformes sauf 2021-M2-7 (QCM dans le sujet, QCS sur le site → corrigé).
+- Réponses complétées à partir du cours : 2020-M1-55 → DE (obligation de conseil du pharmacien), 2021-M1-4 → BD (électrons ≈ 1 cm dans les tissus mous), 2022-M4-16 → CE (anglais, équipe).
+- Passées « À vérifier » (une seule réponse confirmée par le cours) : 2021-M2-7, 2022-M2-3, 2023-M2-30, 2025-M1-39, S2-2022-B-49, S2-2022-HB-10.
+- S2-2022-B-47 et B-48 : le sujet dit QCM mais la question n'admet qu'une réponse (note ajoutée). S2-2022-B-8 (aucune réponse) et B-54 : déjà à relire.
+- Restent à part : 2020-M2-44 et 2021-M2-44 (neutralisées), 2025-M2-40 (QRU avec deux réponses exactes selon le cours).
