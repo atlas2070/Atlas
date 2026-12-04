@@ -805,7 +805,7 @@ let fA={by:'sess',open:'',focus:''};
 const statOf=qs=>{const d=qs.filter(q=>state.ans[q.id]).map(q=>q.id);return {t:qs.length,d:d.length,m:moy(d)}};
 const rankQ=q=>q.sk==='paces'?q.y-100:q.y;
 const byOrder=(a,b)=>rankQ(b)-rankQ(a)||a.mod.localeCompare(b.mod)||a.q-b.q;
-function qrowHTML(q,num){const a=state.ans[q.id];return `<button class="qrow" data-id="${q.id}"><span class="qn">Q${num||q.q}</span><span class="qt"><b>${esc(untag(q.stem).slice(0,140))}</b><small>${q.sk==='paces'?'PACES '+q.y+' · ':''}${esc(q.mat)} · ${esc(q.ch)}${tombe(q)}</small></span><span class="qs">${chips(q)}<span class="score ${a?sCls(a.s):''}">${a?fr(a.s):'–'}</span></span></button>`}
+function qrowHTML(q,num){const a=state.ans[q.id];return `<button class="qrow" data-id="${q.id}"><span class="qn">Q${num||q.q}</span><span class="qt"><b>${esc(untag(q.stem).slice(0,140))}</b><small>${q.sk==='paces'?'PACES '+q.y+' · ':''}${esc(q.mat)} · ${esc(q.ch)}${tombe(q)}${majPill(q)}</small></span><span class="qs">${chips(q)}<span class="score ${a?sCls(a.s):''}">${a?fr(a.s):'–'}</span></span></button>`}
 function vAnnales(el){
   const QQ=QP(),S=SESS(),M=MATSP();const by='sess';const G=SG();
   const pr=st=>`<span class="pr"><span>${st.d} / ${st.t}</span><span class="track"><i style="width:${(st.d/st.t*100).toFixed(1)}%"></i></span></span>`;
@@ -1055,7 +1055,7 @@ function drawMain(){const m=$('#main');if(!m)return;
   else actions=`<button id="skip">Passer</button><button class="primary" id="val" ${sel?'':'disabled'}>Valider</button>`;
   m.innerHTML=`<article class="card">
    <div class="chead"><span class="where">${esc(q.mat)} · ${esc(q.ch)}</span><span class="rt"><span class="ref">${state.parcours!=='pass'?esc(sess(q).replace(/^L\.AS /,'')):esc(sess(q))+' · '+q.mod+' · Q'+q.q}</span><button class="star" id="fav" aria-pressed="${!!state.fav[q.id]}" aria-label="Question favorite" title="Question favorite">${STAR}</button></span></div>
-   <p class="qnum">Question ${run.i+1}${tombe(q)}${a&&!shown?` <span class="muted" style="font-weight:500;font-size:.85rem;font-family:var(--body)">· dernière note ${fr(a.s)}</span>`:''}</p>
+   <p class="qnum">Question ${run.i+1}${tombe(q)}${majPill(q)}${a&&!shown?` <span class="muted" style="font-weight:500;font-size:.85rem;font-family:var(--body)">· dernière note ${fr(a.s)}</span>`:''}</p>
    ${stemHTML(q)}
    <p class="qinfo">${info}</p>
    <div class="items">${items}</div>
@@ -1155,6 +1155,15 @@ document.addEventListener('keydown',e=>{if(view!=='quiz'||!run||run.summary||e.m
   else if(e.key==='ArrowRight'){goTo(run.i+1)}else if(e.key==='ArrowLeft'){goTo(run.i-1)}
   else if(e.key==='Enter'&&document.activeElement?.tagName!=='BUTTON'){e.preventDefault();
     if(run.mode==='fin'&&!run.done){run.i===run.ids.length-1?askFinish():next()}else if(isShown(q.id)||q.annul)next();else validate()}});
+/* ---------- corrections mises à jour (champ maj des données, ou correction modifiée depuis le site) ----------
+   Dit clairement à l'élève qu'une correction a changé et que c'est normal (relecture au fur et à mesure). */
+const MAJ_WHY=`Ce n'est pas un bug : l'équipe relit les questions et corrige les erreurs au fur et à mesure, souvent grâce à vos signalements.`;
+const frDate=d=>{try{return new Date(d).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}catch(e){return ''}};
+function majList(q){const L=Array.isArray(q.maj)?q.maj.slice():[];if(q.edited&&q.majSite)L.push(q.majSite);return L}
+function majRep(q){return majList(q).some(m=>m.rep)}
+function majPill(q){return majRep(q)?'<span class="tombe" title="La correction de cette question a été modifiée">Correction modifiée</span>':''}
+function majHTML(q){const L=majList(q);if(!L.length)return '';
+  return L.map(m=>`<div class="notice acc"><b>${m.rep?'Correction modifiée':'Explication précisée'}${m.d?' le '+esc(frDate(m.d)):''}.</b> ${m.rep?'':'La réponse ne change pas. '}${esc(m.t||'')} ${MAJ_WHY}</div>`).join('')}
 function resultHTML(q,sel){const err=discord(q,sel),s=sel?score(q,sel):0,blank=!sel;
   const title=blank?'Sans réponse':err===0?'Aucune discordance':err+' discordance'+(err>1?'s':'');
   const scale=isU(q)?[['Juste → 1',err===0],['Faux → 0',err>0]]:[['0 → 1',err===0],['1 → 0,8',err===1],['2 → 0,25',err===2],['3+ → 0',err>=3]];
@@ -1169,6 +1178,7 @@ function resultHTML(q,sel){const err=discord(q,sel),s=sel?score(q,sel):0,blank=!
   else if(st.startsWith('À vérifier (conn')||st.startsWith('À vérifier (calc'))h+=`<div class="notice"><b>À vérifier.</b> La réponse affichée est peut-être fausse : elle n'est pas encore tranchée. ${esc(noteCours(q.note))}</div>`;
   else if(st.startsWith('À vérifier'))h+=`<div class="notice"><b>À vérifier.</b> Corrigé fait à partir du cours, à revérifier. ${esc(noteCours(q.note))}${srcCours(q)}</div>`;
   else if(st.startsWith('Non comparée')||st.startsWith('Validée'))h+=`<div class="notice neutral"><b>Pas encore vérifiée avec le cours.</b> Le cours n'a pas encore permis de vérifier chaque proposition de cette question. Si une réponse te semble fausse, signale-la.</div>`;
+  h+=majHTML(q);
 
   if(typeof isAdmin==='function'&&isAdmin())h+=`<div class="row" style="margin-top:10px"><button class="sm ghost" data-editq="${esc(q.id)}">Modifier la correction</button></div>`;
   return h}

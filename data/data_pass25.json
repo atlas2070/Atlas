@@ -4770,11 +4770,11 @@
    {
     "l": "E",
     "t": "",
-    "v": true,
-    "ex": "Diels-Alder entre le 2,3-diméthylbutadiène et le diène-dialdéhyde Z : addition syn, les deux CHO restent cis."
+    "v": false,
+    "ex": "La Diels-Alder entre le 2,3-diméthylbutadiène et le butènedial Z donne le 4,5-diméthylcyclohex-4-ène-1,2-dicarbaldéhyde : les deux CHO viennent du diénophile et se retrouvent sur les deux carbones séparés de la double liaison par un CH2, en cis (addition syn). Sur le produit dessiné, le cis est juste, mais les CHO sont sur les carbones voisins de la double liaison : la position est fausse."
    }
   ],
-  "ans": "BE",
+  "ans": "B",
   "status": "Équipe Atlas",
   "src": "",
   "note": "",
@@ -4793,7 +4793,14 @@
   ],
   "pw": 1000,
   "ph": 1414,
-  "forceImg": true
+  "forceImg": true,
+  "maj": [
+   {
+    "d": "2026-12-04",
+    "rep": true,
+    "t": "Le produit dessiné met les CHO au mauvais endroit : ils devaient être sur les deux carbones éloignés de la double liaison, pas sur ceux qui la touchent. L'item E passe donc de Vrai à Faux (réponse : B)."
+   }
+  ]
  },
  {
   "id": "2025-M2-24",

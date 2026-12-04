@@ -19,6 +19,7 @@
 | `sk`, `sl`, `gl` | clé et libellé de session (par défaut `dec<année>`) |
 | `par` | parcours concernés (`pass`, `lasbio`, `lashb`) si différent du défaut |
 | `annul` | question annulée |
+| `maj` | historique des corrections modifiées après publication : `[{d: date, rep: true si la réponse change, t: ce qui a changé}]`. Affiche l'encadré « Correction modifiée » / « Explication précisée », la pastille et l'annonce de l'accueil. Une correction modifiée depuis le site (table `corrections`) a le même affichage. |
 | `ocr`, `ok`, `chAuto`, `lasn` | marqueurs internes de construction (`ocr` sans `manual` = texte non relu, affiché en image) |
 
 ## Questions qui retombent (`retombes.json`)
@@ -41,6 +42,8 @@ Toutes les réponses sont faites par l'équipe Atlas, à partir du cours ou, qua
 - Novembre 2026 : toutes les réponses ont été refaites à l'aveugle (sans regarder une autre correction), en plusieurs passes, puis comparées et tranchées avec le cours. Les questions où le doute reste sont en « Incertaine (équipe) ».
 - 15 novembre 2026 : champ `orig` (réponse de départ) retiré des données et historique du dépôt nettoyé. Une copie privée est gardée hors du dépôt par l'administrateur.
 - Types alignés sur le sujet officiel (vérifié sur le scan) : 2020-M1-30 QCS, 2022-M4-38 QCM, 2024-M1-44 QRU.
+
+- 4 décembre 2026 : revérification des 18 questions de chimie orga à structures dessinées (réactions et mésomérie). 2025-M2-23 E corrigé (Vrai → Faux : CHO mal placés sur le produit de Diels-Alder) ; explications corrigées pour 2020-M2-20 C, 2021-M2-20 A, 2023-M2-23 B, 2023-M2-8 C, 2024-M2-23 A (réponses inchangées). Chaque changement est noté dans `maj`.
 
 ## Affichage texte / image
 Une question s'affiche en scan (`imgMode`) si : `forceImg`, ou `ocr` sans `manual`, ou un mot du filtre `FIG` dans l'énoncé (sauf `noFig`), ou `ok` faux. Sinon elle s'affiche en texte, avec « Voir l'énoncé original » replié en dessous.

@@ -299,9 +299,11 @@ function applyCorr(c){const q=BYID[c.question_id];if(!q)return;
   if(q.ans!==b.ans){q.status='Rectification proposée';q.src='Correction de l\'équipe Atlas'+d}
   else{q.status=b.status;q.src=b.src}
   q.ch=c.ch&&String(c.ch).trim()?String(c.ch).trim():b.ch;q.type=['QCM','QCS','QRM','QRU'].includes(c.type)?c.type:b.type;
-  q.note=String(c.note||'').trim()||b.note;q.edited=true}
+  q.note=String(c.note||'').trim()||b.note;q.edited=true;
+  const rep=q.ans!==b.ans;
+  q.majSite={d:c.updated_at||'',rep,t:rep?`La bonne réponse est maintenant ${q.ans||'(aucune proposition vraie)'} (avant : ${b.ans||'aucune'}).`:''}}
 function resetCorr(id){const q=BYID[id],b=BASE[id];if(!q||!b)return;
-  Object.assign(q,{ans:b.ans,status:b.status,note:b.note,src:b.src,ch:b.ch,type:b.type});q.items.forEach((it,k)=>{it.ex=b.ex[k];it.v=b.v[k]});delete q.edited;delete BASE[id]}
+  Object.assign(q,{ans:b.ans,status:b.status,note:b.note,src:b.src,ch:b.ch,type:b.type});q.items.forEach((it,k)=>{it.ex=b.ex[k];it.v=b.v[k]});delete q.edited;delete q.majSite;delete BASE[id]}
 async function loadCorrections(){
   if(!AUTH.ok||!await ensureSb())return;
   try{let {data,error}=await sb.from('corrections').select('question_id,ans,ex,note,ch,type,updated_at');
@@ -654,8 +656,24 @@ function annonceRT(el){
   d.querySelector('#rtGo').onclick=()=>{state.seen.rt2=Date.now();persist();go('erreurs')};
   return true}
 
+/* ---------- annonce : des corrections peuvent changer (c'est normal) ---------- */
+function annonceMaj(el){
+  const L=QP().filter(q=>!q.annul&&majList(q).length);if(!L.length)return false;
+  const nr=L.filter(majRep).length;
+  const d=document.createElement('div');d.className='annonce';d.setAttribute('role','status');
+  d.innerHTML=`<span class="nb">Info</span><h3>Pourquoi une correction peut changer</h3>
+    <p>L'équipe relit les questions et corrige les erreurs au fur et à mesure, souvent grâce à vos signalements. Si une réponse n'est plus la même qu'avant, c'est normal : la question porte la pastille <span class="ex">Correction modifiée</span> et la correction explique ce qui a changé. Dans ton parcours : <b>${nr} réponse${nr>1?'s':''} modifiée${nr>1?'s':''}</b> et ${L.length-nr} explication${L.length-nr>1?'s':''} précisée${L.length-nr>1?'s':''}.</p>
+    <div class="row"><button class="sm go" id="majGo">Voir ces ${L.length} questions</button><button class="sm ok" id="majOk">J'ai compris</button></div>
+    <button class="x" id="majX" aria-label="Fermer">×</button>`;
+  el.prepend(d);
+  const ok=()=>{state.seen.maj1=Date.now();persist();render()};
+  d.querySelector('#majX').onclick=ok;d.querySelector('#majOk').onclick=ok;
+  d.querySelector('#majGo').onclick=()=>{state.seen.maj1=Date.now();persist();startRunNow(L.sort((a,b)=>majRep(b)-majRep(a)),'annales','Corrections modifiées')};
+  return true}
+
 /* annonces de l'accueil : sur téléphone, repliées sur leur titre (toucher le titre pour lire) */
 function homeExtra(el){homeExtra0(el);
+  if(!state.seen.maj1)annonceMaj(el);
   if(state.parcours==='pass'&&!state.seen.p25)annonceP25(el);
   if(state.parcours!=='pass'&&!state.seen['las1'+state.parcours])annonceLAS(el);
   if(!state.seen.niv1)annonceNiv(el);
