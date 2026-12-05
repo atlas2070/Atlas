@@ -4693,7 +4693,7 @@
     "l": "B",
     "t": "Le composé G intermédiaire a pour structure :",
     "v": false,
-    "ex": "La base forme l'énolate du côté du carbone qui porte le méthyle (celui qui se retrouve quaternaire dans H), pas de l'autre côté."
+    "ex": "D'après le cours, l'ordre de stabilité CI > CII > CIII s'inverse quand le carbanion est stabilisé par mésomérie. Ici, le carbone qui porte le méthyle est tertiaire mais benzylique : le noyau aromatique stabilise sa charge, donc c'est lui qui est déprotoné, pas le CII où la charge est dessinée. C'est pour ça que le méthyle se retrouve sur un carbone quaternaire dans H (item E)."
    },
    {
     "l": "C",
@@ -4716,7 +4716,7 @@
   ],
   "ans": "ACE",
   "status": "Équipe Atlas",
-  "src": "",
+  "src": "Cours : 8 - Aldéhydes et cétones (notes de CM, méthodologie de l'annélation de Robinson : ordre des carbanions CI > CII > CIII, inversé si la charge est stabilisée par mésomérie ; exemple « qui tombe au concours » avec le noyau benzénique)",
   "note": "",
   "mat": "Chimie organique",
   "ch": "13. Aldéhydes et cétones",
@@ -4733,7 +4733,14 @@
   ],
   "pw": 1000,
   "ph": 1414,
-  "forceImg": true
+  "forceImg": true,
+  "maj": [
+   {
+    "d": "2026-12-05",
+    "rep": false,
+    "t": "L'explication de l'item B s'appuie maintenant sur la règle du cours (carbanion stabilisé par le noyau benzénique). La réponse ne change pas."
+   }
+  ]
  },
  {
   "id": "2025-M2-23",
@@ -4758,8 +4765,8 @@
    {
     "l": "C",
     "t": "",
-    "v": false,
-    "ex": "LiAlH4 réduit la cétone en alcool allylique mais ne réduit pas la double liaison C=C : pas de butan-2-ol."
+    "v": true,
+    "ex": "D'après le cours, LiAlH4 à température ambiante (25 °C) réduit complètement le carbonyle α,β-insaturé : le C=O et la C=C. La butén-3-one donne donc le butan-2-ol dessiné. Seule une température basse (−20 °C) limiterait la réduction au C=O."
    },
    {
     "l": "D",
@@ -4774,9 +4781,9 @@
     "ex": "La Diels-Alder entre le 2,3-diméthylbutadiène et le butènedial Z donne le 4,5-diméthylcyclohex-4-ène-1,2-dicarbaldéhyde : les deux CHO viennent du diénophile et se retrouvent sur les deux carbones séparés de la double liaison par un CH2, en cis (addition syn). Sur le produit dessiné, le cis est juste, mais les CHO sont sur les carbones voisins de la double liaison : la position est fausse."
    }
   ],
-  "ans": "B",
-  "status": "Équipe Atlas",
-  "src": "",
+  "ans": "BC",
+  "status": "Rectification proposée",
+  "src": "Cours : 8 - Aldéhydes et cétones (notes de CM, réduction des carbonyles α,β-insaturés : LiAlH4 à 25 °C réduit C=O et C=C, à basse température seulement C=O ; NaBH4/MeOH à 25 °C seulement C=O, à 80 °C C=O et C=C)",
   "note": "",
   "mat": "Chimie organique",
   "ch": "12. Alcools, phénols, éthers",
@@ -4799,6 +4806,11 @@
     "d": "2026-12-04",
     "rep": true,
     "t": "Le produit dessiné met les CHO au mauvais endroit : ils devaient être sur les deux carbones éloignés de la double liaison, pas sur ceux qui la touchent. L'item E passe donc de Vrai à Faux (réponse : B)."
+   },
+   {
+    "d": "2026-12-05",
+    "rep": true,
+    "t": "D'après le cours, LiAlH4 à 25 °C réduit le C=O et la C=C d'un carbonyle α,β-insaturé : on obtient bien le butan-2-ol. L'item C passe de Faux à Vrai (réponse : BC)."
    }
   ]
  },

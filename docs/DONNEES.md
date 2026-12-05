@@ -45,6 +45,8 @@ Toutes les réponses sont faites par l'équipe Atlas, à partir du cours ou, qua
 
 - 4 décembre 2026 : revérification des 18 questions de chimie orga à structures dessinées (réactions et mésomérie). 2025-M2-23 E corrigé (Vrai → Faux : CHO mal placés sur le produit de Diels-Alder) ; explications corrigées pour 2020-M2-20 C, 2021-M2-20 A, 2023-M2-23 B, 2023-M2-8 C, 2024-M2-23 A (réponses inchangées). Chaque changement est noté dans `maj`.
 
+- 5 décembre 2026 : relecture de la chimie orga avec les notes de CM « Aldéhydes et cétones » (réduction des carbonyles α,β-insaturés ; ordre des carbanions CI > CII > CIII, inversé seulement si la charge est stabilisée par mésomérie). Réponses changées : 2025-M2-23 (B → BC, LiAlH4 à 25 °C réduit aussi la C=C), 2023-M2-23 (ABCE → ABE, même règle), 2021-M2-19 (ABC → ACE), 2022-M2-19 (AC → ABC), 2024-M2-22 (ABC → AC) (annélation de Robinson sans mésomérie : carbanion sur le CII). Explications précisées : 2020-M2-13 B, 2020-M2-19 B, 2021-M2-16 D, 2022-M2-16 E, 2022-M2-20 C, 2024-M2-17 E, 2024-M2-23 C, 2025-M2-22 B. Chaque changement est noté dans `maj`. Point à surveiller : le résumé « 7 - Alcool-phénol-éther » range l'acidité « méthanol < alcool I < II < III < phénol », à l'inverse de la fiche de cours et des corrections actuelles ; non modifié faute de passage du cours officiel.
+
 ## Affichage texte / image
 Une question s'affiche en scan (`imgMode`) si : `forceImg`, ou `ocr` sans `manual`, ou un mot du filtre `FIG` dans l'énoncé (sauf `noFig`), ou `ok` faux. Sinon elle s'affiche en texte, avec « Voir l'énoncé original » replié en dessous.
 Les questions dont un passage du scan est illisible sont listées dans `docs/A_RELIRE.md`.
